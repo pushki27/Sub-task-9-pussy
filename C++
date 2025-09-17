@@ -1,0 +1,117 @@
+// PPBR Robot Code
+// Controls robot movement, line detection, and ball capture/release mechanism
+
+// Pin Definitions
+const int leftMotorForward = 5;
+const int leftMotorBackward = 6;
+const int rightMotorForward = 9;
+const int rightMotorBackward = 10;
+const int leftIRSensor = A0;
+const int rightIRSensor = A1;
+const int frameServoPin = 3;
+
+// Variables
+int lineCount = 0;
+bool ballCaptured = false;
+unsigned long lastDetectionTime = 0;
+const int debounceDelay = 200; // milliseconds
+
+// Include Servo library
+#include <Servo.h>
+Servo frameServo;
+
+void setup() {
+  // Initialize motor control pins
+  pinMode(leftMotorForward, OUTPUT);
+  pinMode(leftMotorBackward, OUTPUT);
+  pinMode(rightMotorForward, OUTPUT);
+  pinMode(rightMotorBackward, OUTPUT);
+  
+  // Initialize sensor pins
+  pinMode(leftIRSensor, INPUT);
+  pinMode(rightIRSensor, INPUT);
+  
+  // Attach servo
+  frameServo.attach(frameServoPin);
+  
+  // Start with frame up
+  raiseFrame();
+  
+  // Start serial communication for debugging
+  Serial.begin(9600);
+  Serial.println("PPBR Initialized");
+  
+  // Brief delay before starting
+  delay(2000);
+}
+
+void loop() {
+  // Read sensor values
+  int leftSensorValue = analogRead(leftIRSensor);
+  int rightSensorValue = analogRead(rightIRSensor);
+  
+  // Check for black line detection (assuming lower values indicate black line)
+  if ((leftSensorValue < 500 || rightSensorValue < 500) && 
+      millis() - lastDetectionTime > debounceDelay) {
+    
+    lineCount++;
+    lastDetectionTime = millis();
+    
+    Serial.print("Line detected: ");
+    Serial.println(lineCount);
+    
+    if (lineCount == 1) {
+      // First line - capture ball
+      stopRobot();
+      delay(300);
+      lowerFrame();
+      ballCaptured = true;
+      delay(500);
+      moveForward();
+    } else if (lineCount == 2) {
+      // Second line - release ball
+      stopRobot();
+      raiseFrame();
+      ballCaptured = false;
+      // Stop after completing task
+      delay(1000);
+      stopRobot();
+      while(true) { // End program
+        delay(1000);
+      }
+    }
+  }
+  
+  // If no lines detected recently, keep moving forward
+  if (lineCount == 0 || (lineCount == 1 && ballCaptured)) {
+    moveForward();
+  }
+}
+
+// Function to move forward
+void moveForward() {
+  digitalWrite(leftMotorForward, HIGH);
+  digitalWrite(leftMotorBackward, LOW);
+  digitalWrite(rightMotorForward, HIGH);
+  digitalWrite(rightMotorBackward, LOW);
+}
+
+// Function to stop the robot
+void stopRobot() {
+  digitalWrite(leftMotorForward, LOW);
+  digitalWrite(leftMotorBackward, LOW);
+  digitalWrite(rightMotorForward, LOW);
+  digitalWrite(rightMotorBackward, LOW);
+}
+
+// Function to lower the frame to capture the ball
+void lowerFrame() {
+  frameServo.write(60); // Adjust angle based on your mechanism
+  Serial.println("Frame lowered");
+}
+
+// Function to raise the frame to release the ball
+void raiseFrame() {
+  frameServo.write(120); // Adjust angle based on your mechanism
+  Serial.println("Frame raised");
+}
