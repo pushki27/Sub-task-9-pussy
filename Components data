@@ -1,0 +1,39 @@
+# ==========================================
+# Data Analysis Application for Electronic Components
+# ==========================================
+
+# Ask the user to enter a letter
+letter = input("Enter a letter (A-Z): ").upper()
+
+# Variable to check if any matching components are found
+found = False
+
+try:
+    # Open the file
+    file = open("components_data.txt", "r")
+
+    print("\nFiltered Components:")
+
+    # Read each line from the file
+    for line in file:
+        # Remove extra spaces and new line characters
+        line = line.strip()
+
+        # Separate the component ID and voltage
+        componentID, voltage = line.split(",")
+
+        # Check if the component ID starts with the entered letter
+        if componentID.upper().startswith(letter):
+            print("Component ID:", componentID, "Voltage:", voltage)
+            found = True
+
+    # Close the file
+    file.close()
+
+    # Display a message if no matching component was found
+    if found == False:
+        print("No components found with IDs starting with", letter)
+
+# Display an error if the file cannot be found
+except FileNotFoundError:
+    print("Error: components_data.txt file not found.")
