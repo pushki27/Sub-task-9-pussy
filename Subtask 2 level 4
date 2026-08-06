@@ -1,0 +1,61 @@
+# Function to validate component ID and voltage
+def validate_data(component_id, voltage):
+    # Check component ID
+    if len(component_id) != 4 or not component_id.isalnum():
+        return False, "Invalid component ID length."
+
+    # Check if voltage is missing
+    if voltage == "":
+        return False, "Missing voltage reading."
+
+    # Check if voltage is numeric
+    try:
+        float(voltage)
+    except ValueError:
+        return False, "Non-numeric voltage reading."
+
+    return True, ""
+
+
+# Main program
+input_file = "components_data_ERR.txt"
+log_file = "error_log.txt"
+
+error_count = 0
+
+# Clear the log file before writing
+with open(log_file, "w") as log:
+    pass
+
+# Read the data file
+with open(input_file, "r") as file:
+    line_number = 1
+
+    for line in file:
+        line = line.strip()
+
+        # Split into component ID and voltage
+        parts = line.split(",")
+
+        if len(parts) >= 2:
+            component_id = parts[0].strip()
+            voltage = parts[1].strip()
+        else:
+            component_id = parts[0].strip()
+            voltage = ""
+
+        # Validate the data
+        valid, message = validate_data(component_id, voltage)
+
+        if not valid:
+            error_count += 1
+            with open(log_file, "a") as log:
+                log.write(f"Line {line_number}: {message}\n")
+
+        line_number += 1
+
+# Display results
+if error_count == 0:
+    print("components_data.txt is free of errors. Development can continue.")
+else:
+    print(f"{error_count} invalid entries found. Please check error_log.txt for details.")
